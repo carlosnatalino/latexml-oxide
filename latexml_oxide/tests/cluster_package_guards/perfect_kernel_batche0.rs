@@ -2137,7 +2137,7 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // (LLNCSc 51 -> 52, a raised pin: the scan's spelled `\undefined`, `\@undefined`, undefined on purpose so with no
   // meaning to read, which an `\ifx` tests and nothing runs; it decides only the class's own glyph)
   ("llncs_cls.rs", 52),
-  ("osa_journal_sty.rs", 77),
+  ("osa_journal_sty.rs", 76),
   // (the "Knowledge in, driver out, one pass" move: from `author_block` with the owner logic, 938 = 924 + 14; none added)
   ("owners", 14),
   ("place", 6),

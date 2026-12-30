@@ -1,0 +1,41 @@
+% mechanism: `\usepackage{opticameet3}` (the Optica conferences' style, 2022; not in TeX Live, shipped with the paper)
+%   read raw typesets the title, names, addresses and e-mail into `\parbox`es (opticameet3.sty:30-54): four paragraphs
+%   side by side on the page, no title, no authors. The OSA journal style binding serves it: the same setters, their
+%   marks written `\authormark{1}`, a `\textsuperscript` macro of the paper's preamble, also after a name's comma.
+% witness: 2612.46532
+% oracle:  pdflatex (with opticameet3.sty, jabbrv.sty of 2612.46532) 0 errors: "Merging Knowledge",
+%   "Ann Able,1, * Bob Baker2", "1Univ X, City X", "2Univ Y, City Y", "*ann.able@x.edu", "1. Introduction",
+%   "1.1. Sub", "Fig. 1. Cap"
+% engines: rust 0.7.6 and 0.8.1-rc2 with the shipped style: no `<title>`, no `<creator>`
+% expect:  the title; each author with its mark's affiliation, Able's e-mail by its `*`, a mark-only note as opex3's
+% status:  was RED
+% row: errors 0
+% row: has `<title>Merging Knowledge</title>`
+% row: count 2 `<creator `
+% row: has `<personname>Ann Able</personname>`
+% row: has `<personname>Bob Baker</personname>`
+% row: count 1 `role="footnotemark"`
+% row: count 1 `Univ X, City X`
+% row: count 1 `Univ Y, City Y`
+% row: has `role="email">ann.able@x.edu</contact>`
+% row: has `<tag close=". ">1.1</tag>Sub</title>`
+% row: has `<tag close=". ">Fig. 1</tag>Cap</caption>`
+% row: lacks `2030`
+\documentclass[letterpaper,10pt]{article}
+\usepackage{opticameet3}
+\newcommand\authormark[1]{\textsuperscript{#1}}
+\copyrightyear{2030}
+\begin{document}
+\title{Merging Knowledge}
+\author{Ann Able,\authormark{1, *} Bob Baker\authormark{2}}
+\address{\authormark{1}Univ X, City X\\
+\authormark{2}Univ Y, City Y}
+\email{\authormark{*}ann.able@x.edu}
+\begin{abstract}
+We merge knowledge.
+\end{abstract}
+\section{Introduction}
+\subsection{Sub}
+Text.
+\begin{figure}\caption{Cap}\end{figure}
+\end{document}

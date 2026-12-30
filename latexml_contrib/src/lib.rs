@@ -686,6 +686,11 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
     "sty",
     osa_journal_sty::osajnl2_sty::load_definitions,
   ),
+  (
+    "opticameet3",
+    "sty",
+    osa_journal_sty::opticameet3_sty::load_definitions,
+  ),
   // World Scientific's proceedings styles, LaTeX 2.09 options of `article`, not in TeX Live
   ("sprocl", "sty", ws_procl_sty::sprocl_sty::load_definitions),
   ("mprocl", "sty", ws_procl_sty::mprocl_sty::load_definitions),

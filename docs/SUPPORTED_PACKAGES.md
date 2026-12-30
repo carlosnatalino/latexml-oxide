@@ -278,7 +278,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (733)
+## Packages (734)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -771,6 +771,7 @@ raw mode.
 | `oldgerm` | `.sty` | contributed |  |
 | `oldlfont` | `.sty` | contributed |  |
 | `opex3` | `.sty` | contributed |  |
+| `opticameet3` | `.sty` | contributed |  |
 | `orcidlink` | `.sty` | ported |  |
 | `osajnl` | `.sty` | contributed |  |
 | `osajnl2` | `.sty` | contributed |  |

@@ -319,6 +319,7 @@ pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
   "openmoss.cls",
   "opex3.sty",
   "optica-article.cls",
+  "opticameet3.sty",
   "osajnl.sty",
   "osajnl2.sty",
   "pasa.cls",

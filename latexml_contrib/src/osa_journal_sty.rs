@@ -8,7 +8,8 @@
 //! affiliation), `\address`/`\affil` (the affiliations, marked alike), `\email`, `\homepage`, `\ocis` (`\pacs`), an
 //! `{abstract}`, the reference list as `{thebibliography}` or `{References}`, and the journal abbreviations of the
 //! references; one binding serves them, routing the frontmatter to the frontmatter API. Rust-only: Perl has no OSA
-//! binding.
+//! binding. `opticameet3.sty` (2022), the Optica conferences' style, is the same style under later names
+//! (`\MEETtitle`…, opticameet3.sty:30-54), its marks written `\authormark{1}` (2612.46532).
 //!
 //! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): groups, marked addresses,
 //! e-mails via `\lx@add@contact@placed`; witnesses, guards and detail:
@@ -69,7 +70,8 @@ pub(crate) fn osa_journal_style(name: &str) -> Result<()> {
     "\\lx@tag[][.\\space]{\\thesubsubsection}#1"
   );
   match name {
-    "opex3" => {
+    // (opticameet3.sty:136-137 numbers them as opex3 does)
+    "opex3" | "opticameet3" => {
       RawTeX!(
         "\\renewcommand\\thesubsection{\\thesection.\\arabic{subsection}}\\renewcommand\\thesubsubsection{\\thesubsection.\\arabic{subsubsection}}"
       );
@@ -102,7 +104,7 @@ pub(crate) fn osa_journal_style(name: &str) -> Result<()> {
     call.push(T_CS!("\\lx@frontmatter@group@start"));
     call.extend(
       Invocation!(T_CS!("\\lx@add@authors@list"), vec![Some(marks_before_commas(
-        symbol_marks_apart(names)
+        symbol_marks_apart(authormarks_as_superscripts(names))
       ))])
       .unlist(),
     );
@@ -116,7 +118,7 @@ pub(crate) fn osa_journal_style(name: &str) -> Result<()> {
   DefMacro!("\\address{}", sub[(lines)] {
     let mut affiliations: Vec<Token> = Vec::new();
     let mut emails: Vec<Token> = Vec::new();
-    for line in top_level_lines(lines) {
+    for line in top_level_lines(authormarks_as_superscripts(lines)) {
       // (a piece marked with several labels a line of its own for each: its next piece is not part of it)
       let mut kept: Vec<Vec<Token>> = vec![Vec::new()];
       for piece in pieces_at_marks(line) {
@@ -160,7 +162,7 @@ pub(crate) fn osa_journal_style(name: &str) -> Result<()> {
   // 0901.2165), so not the verbatim address `\lx@add@email` reads: see `email_line`. Any other is the block's email,
   // placed by the kernel.
   DefMacro!("\\email{}", sub[(line)] {
-    let line: Tokens = line;
+    let line: Tokens = authormarks_as_superscripts(line);
     Ok(match email_line(line.unlist_ref())? {
       Some(calls) => Tokens::new(calls),
       None => Invocation!(T_CS!("\\lx@add@contact@placed"), vec![
@@ -185,10 +187,19 @@ pub(crate) fn osa_journal_style(name: &str) -> Result<()> {
   // opex3.sty:75-78 `{abstract*}`, the abstract of a paper exempt from the copyright line `{abstract}` adds
   DefMacro!(T_CS!("\\begin{abstract*}"), None, "\\begin{abstract}");
   DefMacro!(T_CS!("\\end{abstract*}"), None, "\\end{abstract}");
-  // The reference lists the styles define with both ends: `{References}` (opex3.sty:148, :151), `{OEReflinks}`
-  // (:147, :150), `{OSAJNLReferences}` (ol2.sty:151, :154; osajnl2.sty:140, :144). (`\OSAJNLReflinks` is closed by an
-  // `\endOSAJNLlinks` and `\references` by nothing, ol2.sty:152, :155, osajnl2.sty:143: neither is an environment.)
-  for env in ["References", "OEReflinks", "OSAJNLReferences"] {
+  // opticameet3.sty:57-58 `\copyrightyear`: the year of the publisher's copyright line, which is not kept
+  if name == "opticameet3" {
+    DefMacro!("\\copyrightyear{}", "");
+  }
+  // The reference lists the styles define with both ends (opex3.sty:147-151; ol2.sty:151, :154; osajnl2.sty:140, :144;
+  // opticameet3.sty:126, :130). `\OSAJNLReflinks`, closed by an `\endOSAJNLlinks`, and `\references`, by nothing, are no
+  // environments (ol2.sty:152, :155; osajnl2.sty:143).
+  for env in [
+    "References",
+    "OEReflinks",
+    "OSAJNLReferences",
+    "OPTICAJNLReferences",
+  ] {
     DefMacro!(
       T_CS!(&format!("\\begin{{{env}}}")),
       None,
@@ -276,9 +287,28 @@ fn is_symbol_mark(t: &Token) -> bool {
     .any(|cs| *t == T_CS!(*cs))
 }
 
+/// `tokens` with the Optica template's mark command (`\newcommand\authormark[1]{\textsuperscript{#1}}` in the paper's
+/// own preamble, 2612.46532) as the superscript it prints, the mark the readers below know.
+fn authormarks_as_superscripts(tokens: Tokens) -> Tokens {
+  Tokens::new(
+    tokens
+      .unlist()
+      .into_iter()
+      .map(|t| {
+        if t == T_CS!("\\authormark") {
+          T_CS!("\\textsuperscript")
+        } else {
+          t
+        }
+      })
+      .collect(),
+  )
+}
+
 /// `names` with each mark written after the comma that ends its name moved before it: `E. Hirose,$ ^{1,4,*} $
 /// K. Kawabe,$ ^{2} $` (0909.0010, 1501.05707, 0812.1160) marks Hirose and Kawabe, where the names split at the comma
-/// gave each mark to the name after it; a bare symbol so (`Leibrandt,* Michael J. Thorpe`, 1104.1413) as a superscript.
+/// gave each mark to the name after it; a text mark (`Ann Able,\authormark{1} Bob Baker`, 2612.46532) and a bare symbol
+/// (`David R. Leibrandt,* Michael J. Thorpe`, 1104.1413) alike.
 fn marks_before_commas(names: Tokens) -> Tokens {
   let tokens = names.unlist();
   let mut out: Vec<Token> = Vec::with_capacity(tokens.len());
@@ -293,33 +323,17 @@ fn marks_before_commas(names: Tokens) -> Tokens {
     }
     if depth == 0 && t == T_OTHER!(",") {
       let at = skip_spaces_at(&tokens, i + 1);
-      // a math mark `$ ^{…} $`, its spaces in it
-      if tokens
-        .get(at)
-        .is_some_and(|m| m.get_catcode() == Catcode::MATH)
-        && tokens
-          .get(skip_spaces_at(&tokens, at + 1))
-          .is_some_and(|m| m.get_catcode() == Catcode::SUPER)
-        && let Some(close) = tokens[at + 1..]
-          .iter()
-          .position(|m| m.get_catcode() == Catcode::MATH)
-          .map(|n| at + 1 + n)
-      {
-        out.extend_from_slice(&tokens[at..=close]);
+      if let Some((operand, end)) = mark_at(&tokens, at) {
+        // (a bare footnote symbol, 1104.1413, as the superscript it marks; any other mark as written)
+        if is_symbol_mark(&tokens[at]) {
+          out.extend([T_MATH!(), T_SUPER!(), T_BEGIN!()]);
+          out.extend(operand);
+          out.extend([T_END!(), T_MATH!()]);
+        } else {
+          out.extend_from_slice(&tokens[at..end]);
+        }
         out.push(t);
-        i = close + 1;
-        continue;
-      }
-      // a bare footnote symbol (`David R. Leibrandt,* Michael J. Thorpe`, 1104.1413), as the superscript it marks
-      let symbols = tokens[at..]
-        .iter()
-        .take_while(|m| is_symbol_mark(m) && **m != T_CS!("\\#"))
-        .count();
-      if symbols > 0 {
-        out.extend([T_MATH!(), T_SUPER!(), T_BEGIN!()]);
-        out.extend_from_slice(&tokens[at..at + symbols]);
-        out.extend([T_END!(), T_MATH!(), t]);
-        i = at + symbols;
+        i = end;
         continue;
       }
     }
@@ -359,9 +373,12 @@ fn symbol_marks_apart(names: Tokens) -> Tokens {
       }
       if depth == 1
         && is_symbol_mark(&u)
-        && out.last().is_some_and(|last| {
-          *last != T_OTHER!(",") && last.get_catcode() != Catcode::BEGIN && !is_symbol_mark(last)
-        })
+        && out
+          .iter()
+          .rfind(|t| t.get_catcode() != Catcode::SPACE)
+          .is_some_and(|last| {
+            *last != T_OTHER!(",") && last.get_catcode() != Catcode::BEGIN && !is_symbol_mark(last)
+          })
       {
         out.push(T_OTHER!(","));
       }
@@ -490,7 +507,12 @@ fn mark_at(tokens: &[Token], i: usize) -> Option<(Vec<Token>, usize)> {
       + tokens[i + 1..]
         .iter()
         .position(|t| t.get_catcode() == Catcode::MATH)?;
-    let inner = &tokens[i + 1..close];
+    // (its spaces aside: `$ ^{1,4,*} $`, 0909.0010)
+    let inner = &tokens[skip_spaces_at(tokens, i + 1)..close];
+    let inner = &inner[..inner
+      .iter()
+      .rposition(|t| t.get_catcode() != Catcode::SPACE)
+      .map_or(0, |last| last + 1)];
     match inner.first() {
       Some(sup) if sup.get_catcode() == Catcode::SUPER => {
         let operand = &inner[1..];
@@ -856,5 +878,13 @@ pub mod osajnl2_sty {
   use super::*;
   LoadDefinitions!({
     osa_journal_style("osajnl2")?;
+  });
+}
+
+/// `opticameet3.sty`
+pub mod opticameet3_sty {
+  use super::*;
+  LoadDefinitions!({
+    osa_journal_style("opticameet3")?;
   });
 }
